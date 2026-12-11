@@ -27,7 +27,17 @@ import { useRootLoaderData } from '~/ui/hooks/use-root-loader-data';
 const { getCombinedPathParametersFromUrl } = models.request;
 
 // A tab trigger with either a count badge or a "has content" marker.
-const PaneTab = ({ id, label, count, hasMarker }: { id: string; label: string; count?: number; hasMarker?: boolean }) => (
+const PaneTab = ({
+  id,
+  label,
+  count,
+  hasMarker,
+}: {
+  id: string;
+  label: string;
+  count?: number;
+  hasMarker?: boolean;
+}) => (
   <Tab
     className="flex h-full shrink-0 cursor-pointer items-center justify-between gap-2 px-3 py-1 text-(--hl) outline-hidden transition-colors duration-300 select-none hover:bg-(--hl-sm) hover:text-(--color-font) focus:bg-(--hl-sm) aria-selected:bg-(--hl-xs) aria-selected:text-(--color-font) aria-selected:hover:bg-(--hl-sm) aria-selected:focus:bg-(--hl-sm)"
     id={id}
