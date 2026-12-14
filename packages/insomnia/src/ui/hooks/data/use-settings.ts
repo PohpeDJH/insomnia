@@ -1,14 +1,11 @@
 import { services, type Settings } from 'insomnia-data';
 import { useRevalidator, useRouteLoaderData } from 'react-router';
 
+import { settingsKeys } from '~/common/tanstack/query-keys';
 import { invariant } from '~/common/utils/invariant';
 import { AnalyticsEvent } from '~/ui/analytics';
 import { useMutationWithAutoInvalidation } from '~/ui/hooks/use-mutations';
 import { useDBQuery } from '~/ui/hooks/use-query';
-
-export const settingsKeys = {
-  all: ['settings'],
-};
 
 export const useSettings = (): { settings: Settings } => {
   // The root loader has already read the settings, so they are the value until the query resolves
