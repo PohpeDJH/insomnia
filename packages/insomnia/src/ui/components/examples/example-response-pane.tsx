@@ -28,7 +28,7 @@ import { ResponseHeadersViewer } from '~/ui/components/viewers/response-headers-
 import { ResponseTimelineViewer } from '~/ui/components/viewers/response-timeline-viewer';
 import { ResponseViewer } from '~/ui/components/viewers/response-viewer';
 import { useExampleEditorContext } from '~/ui/context/example-editor-context';
-import { useSettings } from '~/ui/hooks/data/use-setting-data';
+import { useSettings } from '~/ui/hooks/data/use-settings';
 import type { ExampleTryResult } from '~/ui/hooks/use-example-try-it';
 import { useExecutionState } from '~/ui/hooks/use-execution-state';
 import { trackExampleResponseApplied } from '~/ui/utils/example-telemetry';

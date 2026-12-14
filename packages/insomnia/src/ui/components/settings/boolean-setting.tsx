@@ -1,7 +1,7 @@
 import type { SettingsOfType } from 'insomnia-data/common';
 import React, { type FC, type ReactNode } from 'react';
 
-import { useSettings } from '~/ui/hooks/data/use-setting-data';
+import { useSettings } from '~/ui/hooks/data/use-settings';
 
 import { useSettingsPatcher } from '../../hooks/use-request';
 import { HelpTooltip } from '../help-tooltip';

@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 import * as reactUse from 'react-use';
 
-import { useSettings } from '~/ui/hooks/data/use-setting-data';
+import { useSettings } from '~/ui/hooks/data/use-settings';
 import { useMockRouteLoaderData } from '~/ui/hooks/use-mock-route';
 
 import { getMockServiceBinURL } from '../../../common/constants';

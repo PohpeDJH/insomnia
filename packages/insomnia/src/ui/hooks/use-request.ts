@@ -25,7 +25,7 @@ import {
   useWorkspaceUpdateActionFetcher,
   type WorkspacePatch,
 } from '~/routes/organization.$organizationId.project.$projectId.workspace.update';
-import { useUpdateSettings } from '~/ui/hooks/data/use-setting-data';
+import { useUpdateSettings } from '~/ui/hooks/data/use-settings';
 
 export const useRequestPatcher = (requestWorkspaceId = '') => {
   const { organizationId, projectId, workspaceId } = useParams() as {
