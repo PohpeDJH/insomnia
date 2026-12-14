@@ -1,4 +1,4 @@
-import type { RequestParameter, Settings } from 'insomnia-data';
+import type { RequestParameter } from 'insomnia-data';
 import { models } from 'insomnia-data';
 import { deconstructQueryStringToParams } from 'insomnia-data/common';
 import { Fragment } from 'react';
@@ -19,10 +19,10 @@ import { MarkdownEditor } from '~/ui/components/markdown-editor';
 import { Pane, PaneHeader } from '~/ui/components/panes/pane';
 import { RenderedQueryString } from '~/ui/components/rendered-query-string';
 import { useExampleEditorContext } from '~/ui/context/example-editor-context';
+import { useSettings } from '~/ui/hooks/data/use-settings';
 import { useCreateRequestFromExample } from '~/ui/hooks/use-example-mutations';
 import { buildResourceUrl } from '~/ui/hooks/use-insomnia-navigation';
 import { useSettingsPatcher } from '~/ui/hooks/use-request';
-import { useRootLoaderData } from '~/ui/hooks/use-root-loader-data';
 
 const { getCombinedPathParametersFromUrl } = models.request;
 
@@ -66,7 +66,7 @@ export const ExampleRequestPane = ({
   isSending: boolean;
 }) => {
   const { exampleId, description, request, patchExample, patchExampleRequest } = useExampleEditorContext()!;
-  const { settings } = useRootLoaderData()! as { settings: Settings };
+  const { settings } = useSettings();
   const environmentId = useWorkspaceLoaderData()!.activeEnvironment?._id ?? '';
   const patchSettings = useSettingsPatcher();
   const createRequestFromExampleMutation = useCreateRequestFromExample();
