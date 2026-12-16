@@ -56,6 +56,8 @@ import { SyncQueue } from './sync-queue';
 
 const POLL_INTERVAL_MS = 10_000;
 const DEBOUNCE_MS = 300;
+/** Quiet window after the last external file change before the batch is reported. */
+const EXTERNAL_CHANGE_REPORT_DEBOUNCE_MS = 1500;
 const GIT_DIR = '.git';
 
 export type FileIssueKind = 'conflict' | 'parse-error' | 'write-blocked';
@@ -100,6 +102,8 @@ function isPathOutsideRepo(repoDir: string, absPath: string): boolean {
 export interface ExternalFileChangePayload {
   /** Workspace scope of the file (collection, design, environment, mcp, mock-server), or 'lint-ruleset'. */
   type: string;
+  /** Number of distinct files of this type changed externally in one batch. */
+  fileCount: number;
 }
 
 export interface WatcherNotifier {
@@ -116,6 +120,9 @@ export interface WatcherNotifier {
    * Caveats: an in-app git operation can be reported if the fs watcher's debounced import runs before its
    * `importAllFiles`; changes made while the app was closed are imported on startup with `forceRead` and are
    * not reported.
+   *
+   * Changes are batched: once no further external change arrives for `EXTERNAL_CHANGE_REPORT_DEBOUNCE_MS`,
+   * this is called once per type with the number of distinct files changed.
    */
   onExternalFileChange?: (payload: ExternalFileChangePayload) => void;
 }
@@ -167,6 +174,10 @@ class RepoFileWatcher {
    * successfully imported or deleted.
    */
   private problemFiles = new Map<string, FileIssue>();
+
+  /** External file changes not reported yet: type (workspace scope or 'lint-ruleset') → normalised paths. */
+  private pendingExternalChanges = new Map<string, Set<string>>();
+  private externalChangeReportTimer: ReturnType<typeof setTimeout> | null = null;
 
   private constructor(repoId: string, repoDir: string, projectId: string, notifier: WatcherNotifier) {
     this.repoId = repoId;
@@ -236,6 +247,8 @@ class RepoFileWatcher {
     if (this.flushRulesetDebounce) {
       clearTimeout(this.flushRulesetDebounce);
     }
+
+    this.reportExternalFileChanges();
   }
 
   /**
@@ -367,9 +380,7 @@ class RepoFileWatcher {
    * Also detects workspace YAML files that were removed from disk (e.g. deleted
    * on the remote) and removes the corresponding workspaces from the DB.
    */
-  async importAllFiles(
-    options: { removeLocalOnlyOrphans?: boolean; skipOrphanRemoval?: boolean } = {},
-  ): Promise<void> {
+  async importAllFiles(options: { removeLocalOnlyOrphans?: boolean; skipOrphanRemoval?: boolean } = {}): Promise<void> {
     if (this.stopped) {
       return;
     }
@@ -806,7 +817,7 @@ class RepoFileWatcher {
       await services.projectLintRuleset.upsert(this.projectId, { rulesetContent: result.content });
       this.notifyRenderer();
       if (!forceRead) {
-        this.notifier.onExternalFileChange?.({ type: 'lint-ruleset' });
+        this.recordExternalFileChange('lint-ruleset', normalised);
       }
       return;
     }
@@ -822,11 +833,43 @@ class RepoFileWatcher {
     if (!forceRead) {
       const workspace = docs.find(models.workspace.isWorkspace) as Workspace | undefined;
       if (workspace) {
-        this.notifier.onExternalFileChange?.({ type: workspace.scope });
+        this.recordExternalFileChange(workspace.scope, normalised);
       }
     }
 
     this.notifyRenderer();
+  }
+
+  /**
+   * Buffer an external file change, grouped by type, and (re)start the report timer so that a burst of
+   * changes (git CLI checkout, editor "save all", ...) is reported as one event per type with its file count.
+   */
+  private recordExternalFileChange(type: string, normalisedPath: string): void {
+    let paths = this.pendingExternalChanges.get(type);
+    if (!paths) {
+      paths = new Set();
+      this.pendingExternalChanges.set(type, paths);
+    }
+    paths.add(normalisedPath);
+
+    if (this.externalChangeReportTimer) {
+      clearTimeout(this.externalChangeReportTimer);
+    }
+    this.externalChangeReportTimer = setTimeout(
+      () => this.reportExternalFileChanges(),
+      EXTERNAL_CHANGE_REPORT_DEBOUNCE_MS,
+    );
+  }
+
+  private reportExternalFileChanges(): void {
+    if (this.externalChangeReportTimer) {
+      clearTimeout(this.externalChangeReportTimer);
+      this.externalChangeReportTimer = null;
+    }
+    for (const [type, paths] of this.pendingExternalChanges) {
+      this.notifier.onExternalFileChange?.({ type, fileCount: paths.size });
+    }
+    this.pendingExternalChanges.clear();
   }
 
   /**
@@ -999,7 +1042,7 @@ class RepoFileWatcher {
       this.clearProblem(normalised);
       this.notifyRenderer();
       if (external) {
-        this.notifier.onExternalFileChange?.({ type: 'lint-ruleset' });
+        this.recordExternalFileChange('lint-ruleset', normalised);
       }
       return;
     }
@@ -1022,7 +1065,7 @@ class RepoFileWatcher {
         await this.removeWorkspaceWithDescendants(workspace);
         this.notifyRenderer();
         if (external) {
-          this.notifier.onExternalFileChange?.({ type: workspace.scope });
+          this.recordExternalFileChange(workspace.scope, normalised);
         }
       }
     }
